@@ -1,5 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { PROFILE } from './content';
+import { FAQ } from './faq';
 import { PAGES, SITE, headFor, jsonLdFor } from './seo';
 
 const paths = ['/', '/nexuscloud', '/sidd-ai', '/coedit', '/swara'];
@@ -26,6 +28,23 @@ describe('seo', () => {
       expect(map).toContain(`<loc>${SITE}${p}</loc>`);
     }
     expect(readFileSync('public/robots.txt', 'utf8')).toContain(`Sitemap: ${SITE}/sitemap.xml`);
+  });
+  it('describes share images and links the profiles that are the same person', () => {
+    for (const p of paths) {
+      const head = headFor(p);
+      expect(head, p).toContain('max-video-preview:-1');
+      expect(head, p).toContain('<meta property="og:image:type" content="image/jpeg" />');
+      expect(head, p).toContain(`<meta name="twitter:image:alt" content="${PAGES[p].imageAlt}" />`);
+      expect(PAGES[p].imageAlt, p).not.toBe(PAGES[p].title);
+      for (const me of [PROFILE.github, PROFILE.linkedin]) expect(head, p).toContain(`<link rel="me" href="${me}" />`);
+    }
+    expect(headFor('/')).toContain('<meta property="profile:username" content="psthetech" />');
+    expect(headFor('/swara')).not.toContain('profile:username');
+  });
+  it('answers to the joined spelling of the name, in the data and in visible text', () => {
+    expect(jsonLdFor('/')['@graph'][0].alternateName).toContain('Prabhusiddarth AV');
+    expect(PAGES['/'].description).toContain('Prabhusiddarth AV');
+    expect(FAQ[0][1]).toContain('Prabhusiddarth AV');
   });
   it('describes the person and each project as structured data', () => {
     const types = (p: string) => jsonLdFor(p)['@graph'].map((n: any) => n['@type']);
